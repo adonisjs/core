@@ -7,6 +7,7 @@
  * file that was distributed with this source code.
  */
 
+import { type RcFile } from '@adonisjs/application/types'
 import { type CommonHooks } from '@adonisjs/assembler/types'
 import stringHelpers from '../helpers/string.ts'
 import { type IndexEntitiesConfig } from '../types.ts'
@@ -117,13 +118,14 @@ export function indexEntities(
     run(parent, __, indexGenerator) {
       /**
        * The directories of the rc file, when the command that created the
-       * assembler gives them. Older versions of core give none.
+       * assembler gives them. Older versions of core give none, and then
+       * each barrel file uses its default directory.
        */
-      const directories: Record<string, string> | undefined = parent.options?.directories
+      const directories: Partial<RcFile['directories']> = parent.options?.directories ?? {}
 
       if (events.enabled) {
         indexGenerator.add('events', {
-          source: events.source ?? directories?.events ?? 'app/events',
+          source: events.source ?? directories.events ?? 'app/events',
           disableLazyImports: true,
           glob: events.glob,
           as: 'barrelFile',
@@ -137,7 +139,7 @@ export function indexEntities(
 
       if (listeners.enabled) {
         indexGenerator.add('listeners', {
-          source: listeners.source ?? directories?.listeners ?? 'app/listeners',
+          source: listeners.source ?? directories.listeners ?? 'app/listeners',
           glob: listeners.glob,
           as: 'barrelFile',
           exportName: 'listeners',
@@ -150,7 +152,7 @@ export function indexEntities(
 
       if (controllers.enabled) {
         indexGenerator.add('controllers', {
-          source: controllers.source ?? directories?.httpControllers ?? 'app/controllers',
+          source: controllers.source ?? directories.httpControllers ?? 'app/controllers',
           glob: controllers.glob,
           as: 'barrelFile',
           exportName: 'controllers',
@@ -164,7 +166,7 @@ export function indexEntities(
 
       if (transformers.enabled) {
         indexGenerator.add('transformers', {
-          source: transformers.source ?? directories?.transformers ?? 'app/transformers',
+          source: transformers.source ?? directories.transformers ?? 'app/transformers',
           glob: transformers.glob,
           as(vfs, buffer, ___, helpers) {
             const transformersList = vfs.asTree({
