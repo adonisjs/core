@@ -223,6 +223,7 @@ export default class Test extends BaseCommand {
       },
       hooks: this.app.rcFile.hooks,
       metaFiles: this.app.rcFile.metaFiles,
+      directories: this.app.rcFile.directories,
     })
 
     /**

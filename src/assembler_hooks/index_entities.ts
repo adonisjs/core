@@ -17,6 +17,10 @@ import { outputTransformerDataObjects } from '../utils.ts'
  * and "listeners". This function is used as an assembler hook to automatically generate
  * index files that export all modules from specified directories.
  *
+ * The source directory of each barrel file defaults to its directory in the
+ * "directories" of the rc file. For example, the controllers barrel file reads
+ * the "httpControllers" directory. An explicit "source" takes precedence.
+ *
  * @param {IndexEntitiesConfig} entities - Configuration object for entities indexing
  *
  * @example
@@ -56,7 +60,6 @@ export function indexEntities(
   const events = Object.assign(
     {
       enabled: true,
-      source: 'app/events',
       importAlias: '#events',
       skipSegments: ['events'],
       output: '.adonisjs/server/events.ts',
@@ -66,7 +69,6 @@ export function indexEntities(
   const listeners = Object.assign(
     {
       enabled: true,
-      source: 'app/listeners',
       importAlias: '#listeners',
       skipSegments: ['listeners'],
       output: '.adonisjs/server/listeners.ts',
@@ -76,7 +78,6 @@ export function indexEntities(
   const controllers = Object.assign(
     {
       enabled: true,
-      source: 'app/controllers',
       importAlias: '#controllers',
       skipSegments: ['controllers'],
       output: '.adonisjs/server/controllers.ts',
@@ -86,7 +87,6 @@ export function indexEntities(
   const transformers = Object.assign(
     {
       enabled: false,
-      source: 'app/transformers',
       importAlias: '#transformers',
       withSharedProps: false,
       inertiaMiddlewareImportPath: '#middleware/inertia_middleware',
@@ -114,10 +114,16 @@ export function indexEntities(
   }
 
   return {
-    run(_, __, indexGenerator) {
+    run(parent, __, indexGenerator) {
+      /**
+       * The directories of the rc file, when the command that created the
+       * assembler gives them. Older versions of core give none.
+       */
+      const directories: Record<string, string> | undefined = parent.options?.directories
+
       if (events.enabled) {
         indexGenerator.add('events', {
-          source: events.source,
+          source: events.source ?? directories?.events ?? 'app/events',
           disableLazyImports: true,
           glob: events.glob,
           as: 'barrelFile',
@@ -131,7 +137,7 @@ export function indexEntities(
 
       if (listeners.enabled) {
         indexGenerator.add('listeners', {
-          source: listeners.source,
+          source: listeners.source ?? directories?.listeners ?? 'app/listeners',
           glob: listeners.glob,
           as: 'barrelFile',
           exportName: 'listeners',
@@ -144,7 +150,7 @@ export function indexEntities(
 
       if (controllers.enabled) {
         indexGenerator.add('controllers', {
-          source: controllers.source,
+          source: controllers.source ?? directories?.httpControllers ?? 'app/controllers',
           glob: controllers.glob,
           as: 'barrelFile',
           exportName: 'controllers',
@@ -158,7 +164,7 @@ export function indexEntities(
 
       if (transformers.enabled) {
         indexGenerator.add('transformers', {
-          source: transformers.source,
+          source: transformers.source ?? directories?.transformers ?? 'app/transformers',
           glob: transformers.glob,
           as(vfs, buffer, ___, helpers) {
             const transformersList = vfs.asTree({

@@ -12,6 +12,7 @@ import { execa } from 'execa'
 import { test } from '@japa/runner'
 import Build from '../../commands/build.ts'
 import { AceFactory } from '../../factories/core/ace.ts'
+import { indexEntities } from '../../src/assembler_hooks/index_entities.ts'
 
 test.group('Build command', (group) => {
   group.tap((t) => t.timeout(30 * 1000))
@@ -312,5 +313,43 @@ test.group('Build command', (group) => {
 
     const command = await ace.create(Build, [])
     await command.exec()
+  })
+
+  test('generate controllers barrel file from the httpControllers directory', async ({
+    assert,
+    fs,
+  }) => {
+    await fs.create(
+      'tsconfig.json',
+      JSON.stringify({
+        include: ['**/*'],
+        compilerOptions: { skipLibCheck: true },
+        exclude: [],
+      })
+    )
+
+    await fs.create('adonisrc.ts', `export default {}`)
+    await fs.create('src/http/controllers/users_controller.ts', '')
+
+    const ace = await new AceFactory().make(fs.baseUrl, {
+      importer: (filePath) => {
+        return import(filePath)
+      },
+    })
+
+    ace.app.rcFile.directories.httpControllers = 'src/http/controllers'
+    ace.app.rcFile.hooks = {
+      init: [indexEntities({ events: { enabled: false }, listeners: { enabled: false } })],
+    }
+
+    ace.ui.switchMode('raw')
+
+    const command = await ace.create(Build, [])
+    await command.exec()
+
+    await assert.fileContains(
+      '.adonisjs/server/controllers.ts',
+      `Users: () => import('#controllers/users_controller')`
+    )
   })
 })

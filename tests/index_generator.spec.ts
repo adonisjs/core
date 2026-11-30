@@ -629,3 +629,169 @@ test.group('Index generator', () => {
     `)
   })
 })
+
+test.group('Index generator | rc file directories', () => {
+  test('generate controllers index from the httpControllers directory', async ({ assert, fs }) => {
+    const cliUi = Kernel.create().ui
+    cliUi.switchMode('raw')
+
+    await fs.create('src/http/controllers/users_controller.ts', '')
+    await fs.create('src/http/controllers/blog/posts_controller.ts', '')
+    await fs.create('app/controllers/legacy_controller.ts', '')
+
+    const generator = new IndexGenerator(stringHelpers.toUnixSlash(fs.basePath), cliUi.logger)
+    const indexer = indexEntities({
+      events: { enabled: false },
+      listeners: { enabled: false },
+    })
+
+    indexer.run(
+      { options: { directories: { httpControllers: 'src/http/controllers' } } } as any,
+      {} as any,
+      generator
+    )
+    await generator.generate()
+
+    await assert.fileContains('.adonisjs/server/controllers.ts', [
+      `export const controllers = {`,
+      `Users: () => import('#controllers/users_controller')`,
+      `Posts: () => import('#controllers/blog/posts_controller')`,
+    ])
+    await assert.fileNotContains('.adonisjs/server/controllers.ts', 'legacy_controller')
+  })
+
+  test('generate events index from the events directory', async ({ assert, fs }) => {
+    const cliUi = Kernel.create().ui
+    cliUi.switchMode('raw')
+
+    await fs.create('src/events/user_registered.ts', '')
+    await fs.create('app/events/legacy_event.ts', '')
+
+    const generator = new IndexGenerator(stringHelpers.toUnixSlash(fs.basePath), cliUi.logger)
+    const indexer = indexEntities({
+      controllers: { enabled: false },
+      listeners: { enabled: false },
+    })
+
+    indexer.run({ options: { directories: { events: 'src/events' } } } as any, {} as any, generator)
+    await generator.generate()
+
+    await assert.fileContains('.adonisjs/server/events.ts', [
+      `import UserRegistered from '#events/user_registered'`,
+      `UserRegistered: UserRegistered`,
+    ])
+    await assert.fileNotContains('.adonisjs/server/events.ts', 'legacy_event')
+  })
+
+  test('generate listeners index from the listeners directory', async ({ assert, fs }) => {
+    const cliUi = Kernel.create().ui
+    cliUi.switchMode('raw')
+
+    await fs.create('src/listeners/send_welcome_email.ts', '')
+    await fs.create('app/listeners/legacy_listener.ts', '')
+
+    const generator = new IndexGenerator(stringHelpers.toUnixSlash(fs.basePath), cliUi.logger)
+    const indexer = indexEntities({
+      controllers: { enabled: false },
+      events: { enabled: false },
+    })
+
+    indexer.run(
+      { options: { directories: { listeners: 'src/listeners' } } } as any,
+      {} as any,
+      generator
+    )
+    await generator.generate()
+
+    await assert.fileContains('.adonisjs/server/listeners.ts', [
+      `export const listeners = {`,
+      `SendWelcomeEmail: () => import('#listeners/send_welcome_email')`,
+    ])
+    await assert.fileNotContains('.adonisjs/server/listeners.ts', 'legacy_listener')
+  })
+
+  test('generate transformers index from the transformers directory', async ({ assert, fs }) => {
+    const cliUi = Kernel.create().ui
+    cliUi.switchMode('raw')
+
+    await fs.create('src/transformers/user_transformer.ts', '')
+    await fs.create('app/transformers/legacy_transformer.ts', '')
+
+    const generator = new IndexGenerator(stringHelpers.toUnixSlash(fs.basePath), cliUi.logger)
+    const indexer = indexEntities({
+      controllers: { enabled: false },
+      events: { enabled: false },
+      listeners: { enabled: false },
+      transformers: { enabled: true },
+      manifest: { enabled: false },
+    })
+
+    indexer.run(
+      { options: { directories: { transformers: 'src/transformers' } } } as any,
+      {} as any,
+      generator
+    )
+    await generator.generate()
+
+    await assert.fileContains('.adonisjs/client/data.d.ts', [
+      `import type UserTransformer from '#transformers/user_transformer'`,
+      `export type User = InferData<UserTransformer>`,
+    ])
+    await assert.fileNotContains('.adonisjs/client/data.d.ts', 'legacy_transformer')
+  })
+
+  test('give precedence to an explicit source over the rc file directories', async ({
+    assert,
+    fs,
+  }) => {
+    const cliUi = Kernel.create().ui
+    cliUi.switchMode('raw')
+
+    await fs.create('modules/http/users_controller.ts', '')
+    await fs.create('src/http/controllers/posts_controller.ts', '')
+
+    const generator = new IndexGenerator(stringHelpers.toUnixSlash(fs.basePath), cliUi.logger)
+    const indexer = indexEntities({
+      controllers: { source: 'modules/http' },
+      events: { enabled: false },
+      listeners: { enabled: false },
+    })
+
+    indexer.run(
+      { options: { directories: { httpControllers: 'src/http/controllers' } } } as any,
+      {} as any,
+      generator
+    )
+    await generator.generate()
+
+    await assert.fileContains(
+      '.adonisjs/server/controllers.ts',
+      `Users: () => import('#controllers/users_controller')`
+    )
+    await assert.fileNotContains('.adonisjs/server/controllers.ts', 'posts_controller')
+  })
+
+  test('use the app directories when the parent has no options', async ({ assert, fs }) => {
+    const cliUi = Kernel.create().ui
+    cliUi.switchMode('raw')
+
+    await fs.create('app/controllers/users_controller.ts', '')
+    await fs.create('app/events/user_registered.ts', '')
+    await fs.create('app/listeners/send_welcome_email.ts', '')
+    await fs.create('app/transformers/user_transformer.ts', '')
+
+    const generator = new IndexGenerator(stringHelpers.toUnixSlash(fs.basePath), cliUi.logger)
+    const indexer = indexEntities({
+      transformers: { enabled: true },
+      manifest: { enabled: false },
+    })
+
+    indexer.run({} as any, {} as any, generator)
+    await generator.generate()
+
+    await assert.fileContains('.adonisjs/server/controllers.ts', '#controllers/users_controller')
+    await assert.fileContains('.adonisjs/server/events.ts', '#events/user_registered')
+    await assert.fileContains('.adonisjs/server/listeners.ts', '#listeners/send_welcome_email')
+    await assert.fileContains('.adonisjs/client/data.d.ts', '#transformers/user_transformer')
+  })
+})

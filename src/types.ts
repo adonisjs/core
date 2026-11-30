@@ -312,7 +312,10 @@ export type IndexEntitiesConfig = {
   controllers?: {
     /** Whether to enable controllers indexing */
     enabled?: boolean
-    /** Source directory for controllers */
+    /**
+     * Source directory for controllers. Defaults to the "httpControllers"
+     * directory of the rc file
+     */
     source?: string
     /** Import alias for controllers */
     importAlias?: string
@@ -325,7 +328,10 @@ export type IndexEntitiesConfig = {
   listeners?: {
     /** Whether to enable listeners indexing */
     enabled?: boolean
-    /** Source directory for listeners */
+    /**
+     * Source directory for listeners. Defaults to the "listeners"
+     * directory of the rc file
+     */
     source?: string
     /** Import alias for listeners */
     importAlias?: string
@@ -338,7 +344,10 @@ export type IndexEntitiesConfig = {
   events?: {
     /** Whether to enable events indexing */
     enabled?: boolean
-    /** Source directory for events */
+    /**
+     * Source directory for events. Defaults to the "events"
+     * directory of the rc file
+     */
     source?: string
     /** Import alias for events */
     importAlias?: string
@@ -354,7 +363,10 @@ export type IndexEntitiesConfig = {
     /** Whether to include shared props in transformers */
     withSharedProps?: boolean
     inertiaMiddlewareImportPath?: string
-    /** Source directory for transformers */
+    /**
+     * Source directory for transformers. Defaults to the "transformers"
+     * directory of the rc file
+     */
     source?: string
     /** Import alias for transformers */
     importAlias?: string

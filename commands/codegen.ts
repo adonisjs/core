@@ -116,6 +116,7 @@ export default class Codegen extends BaseCommand {
 
     const codegen = new assembler.CodeGen(this.app.appRoot, {
       hooks: this.app.rcFile.hooks,
+      directories: this.app.rcFile.directories,
     })
 
     /**

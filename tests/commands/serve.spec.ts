@@ -207,4 +207,34 @@ test.group('Serve command', () => {
     await assert.fileNotExists('.adonisjs/server/events.ts')
     await assert.fileNotExists('.adonisjs/server/listeners.ts')
   })
+
+  test('generate controllers barrel file from the httpControllers directory', async ({
+    assert,
+    fs,
+    cleanup,
+  }) => {
+    await fs.create('bin/server.ts', `process.send({ isAdonisJS: true, environment: 'web' });`)
+    await fs.create('src/http/controllers/users_controller.ts', '')
+    await setupTypeScriptProject()
+
+    const ace = await new AceFactory().make(fs.baseUrl, {
+      importer: (filePath) => import(filePath),
+    })
+
+    ace.app.rcFile.directories.httpControllers = 'src/http/controllers'
+    ace.app.rcFile.hooks = {
+      init: [indexEntities({ events: { enabled: false }, listeners: { enabled: false } })],
+    }
+
+    ace.ui.switchMode('raw')
+
+    const command = await ace.create(Serve, ['--no-clear'])
+    cleanup(() => command.devServer.close())
+    await command.exec()
+
+    await assert.fileContains(
+      '.adonisjs/server/controllers.ts',
+      `Users: () => import('#controllers/users_controller')`
+    )
+  })
 })
