@@ -153,6 +153,29 @@ test.group('Codegen command', () => {
     ])
   })
 
+  test('generate the controllers index file from the httpControllers directory', async ({
+    assert,
+    fs,
+  }) => {
+    await fs.create('package.json', PKG_JSON)
+    await fs.create('src/http/controllers/users_controller.ts', '')
+
+    const ace = await createAce(fs.baseUrl, (filePath) => import(filePath))
+
+    ace.app.rcFile.directories.httpControllers = 'src/http/controllers'
+    ace.app.rcFile.hooks = {
+      init: [indexEntities({ events: { enabled: false }, listeners: { enabled: false } })],
+    }
+
+    const command = await ace.create(Codegen, [])
+    await command.exec()
+
+    assert.equal(command.exitCode, 0)
+    await assert.fileContains('.adonisjs/server/controllers.ts', [
+      `Users: () => import('#controllers/users_controller')`,
+    ])
+  })
+
   test('generate the index files before booting the app', async ({ assert, fs }) => {
     await fs.create('package.json', PKG_JSON)
     await fs.create('app/controllers/users_controller.ts', '')

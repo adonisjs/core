@@ -106,6 +106,7 @@ export default class Build extends BaseCommand {
     const bundler = new assembler.Bundler(this.app.appRoot, ts, {
       metaFiles: this.app.rcFile.metaFiles,
       hooks: this.app.rcFile.hooks,
+      directories: this.app.rcFile.directories,
     })
 
     /**

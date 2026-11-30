@@ -142,6 +142,7 @@ export default class Serve extends BaseCommand {
       scriptArgs: [],
       metaFiles: this.app.rcFile.metaFiles,
       hooks: this.app.rcFile.hooks,
+      directories: this.app.rcFile.directories,
     })
 
     /**

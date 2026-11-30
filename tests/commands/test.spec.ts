@@ -11,6 +11,7 @@ import { test } from '@japa/runner'
 import Test from '../../commands/test.ts'
 import { AceFactory } from '../../factories/core/ace.ts'
 import { setupTypeScriptProject } from '../helpers.ts'
+import { indexEntities } from '../../src/assembler_hooks/index_entities.ts'
 
 const sleep = (duration: number) => new Promise((resolve) => setTimeout(resolve, duration))
 
@@ -325,6 +326,38 @@ test.group('Test command', () => {
         null,
         2
       )
+    )
+  })
+
+  test('generate controllers barrel file from the httpControllers directory', async ({
+    assert,
+    fs,
+    cleanup,
+  }) => {
+    await fs.create('package.json', JSON.stringify({ type: 'module' }))
+    await fs.create('bin/test.ts', '')
+    await fs.create('src/http/controllers/users_controller.ts', '')
+    await setupTypeScriptProject()
+
+    const ace = await new AceFactory().make(fs.baseUrl, {
+      importer: (filePath) => {
+        return import(filePath)
+      },
+    })
+
+    ace.ui.switchMode('raw')
+    ace.app.rcFile.directories.httpControllers = 'src/http/controllers'
+    ace.app.rcFile.hooks = {
+      init: [indexEntities({ events: { enabled: false }, listeners: { enabled: false } })],
+    }
+
+    const command = await ace.create(Test, ['--no-clear'])
+    cleanup(() => command.testsRunner.close())
+    await command.exec()
+
+    await assert.fileContains(
+      '.adonisjs/server/controllers.ts',
+      `Users: () => import('#controllers/users_controller')`
     )
   })
 })
