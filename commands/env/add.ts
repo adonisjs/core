@@ -131,6 +131,7 @@ export default class EnvAdd extends BaseCommand {
      * Validate inputs
      */
     if (!this.#isTypeFlagValid()) {
+      this.exitCode = 1
       this.logger.error(`Invalid type "${this.type}". Must be one of ${ALLOWED_TYPES.join(', ')}`)
       return
     }
