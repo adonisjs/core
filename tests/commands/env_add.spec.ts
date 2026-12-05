@@ -12,6 +12,19 @@ import EnvAdd from '../../commands/env/add.ts'
 import { AceFactory } from '../../factories/core/ace.ts'
 
 test.group('Env Add command', () => {
+  test('exit with a failure when the type is invalid', async ({ assert, fs }) => {
+    await fs.create('.env', '')
+    const ace = await new AceFactory().make(fs.baseUrl)
+    await ace.app.init()
+    ace.ui.switchMode('raw')
+
+    const command = await ace.create(EnvAdd, ['port', '3333', '--type=integer'])
+    await command.exec()
+
+    await assert.fileNotContains('.env', 'PORT')
+    assert.equal(command.exitCode, 1)
+  })
+
   test('add new env variable to the different files', async ({ assert, fs }) => {
     await fs.createJson('tsconfig.json', {})
     await fs.create('.env', '')
