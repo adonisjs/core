@@ -106,6 +106,7 @@ export default class MakeProvider extends BaseCommand {
      * Ensure the environments are valid when provided via flag
      */
     if (!this.#isEnvironmentsFlagValid()) {
+      this.exitCode = 1
       this.logger.error(
         `Invalid environment(s) "${this.environments}". Only "${ALLOWED_ENVIRONMENTS}" are allowed`
       )

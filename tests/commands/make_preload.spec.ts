@@ -123,7 +123,7 @@ test.group('Make preload file', () => {
     ])
   })
 
-  test('display error when defined environment is not allowed', async ({ fs }) => {
+  test('display error when defined environment is not allowed', async ({ assert, fs }) => {
     await fs.createJson('tsconfig.json', {})
     await fs.create('adonisrc.ts', `export default defineConfig({})`)
 
@@ -139,6 +139,7 @@ test.group('Make preload file', () => {
     command.assertLog(
       '[ red(error) ] Invalid environment(s) "foo". Only "web,console,test,repl" are allowed'
     )
+    assert.equal(command.exitCode, 1)
   })
 
   test('overwrite file contents', async ({ assert, fs }) => {
