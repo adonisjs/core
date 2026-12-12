@@ -157,6 +157,7 @@ test.group('Make provider', () => {
         stream: 'stderr',
       },
     ])
+    assert.equal(command.exitCode, 1)
   })
 
   test('overwrite file contents', async ({ assert, fs }) => {
