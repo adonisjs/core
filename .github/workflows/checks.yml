@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   test:
-    uses: adonisjs/core/.github/workflows/test.yml@0e9e88fea0fc93f20ee6a65a27a795a666be43e8 # 7.x
+    uses: adonisjs/core/.github/workflows/test.yml@75708040aeeffe44c7d8c96c7c2abdb127970a41 # 7.x
     with:
       install-pnpm: true
 
