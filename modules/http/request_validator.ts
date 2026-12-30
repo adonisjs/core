@@ -69,7 +69,11 @@ export class RequestValidator {
   #processValidatorOptions<MetaData extends undefined | Record<string, any>>(
     options: RequestValidationOptions<MetaData> | undefined
   ): RequestValidationOptions<any> {
-    const validatorOptions: RequestValidationOptions<any> = options || {}
+    /**
+     * Shallow-copy options so request-specific hooks do not mutate a
+     * caller-shared options object across requests
+     */
+    const validatorOptions: RequestValidationOptions<any> = { ...options }
 
     /**
      * Assign request specific error reporter
