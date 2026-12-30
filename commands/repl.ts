@@ -50,8 +50,11 @@ export default class ReplCommand extends BaseCommand {
   async run() {
     const repl = await this.app.container.make('repl')
     repl.start()
-    repl.server!.on('exit', async () => {
-      await this.terminate()
+    repl.server!.on('exit', () => {
+      void this.terminate().catch((error) => {
+        this.logger.error(error)
+        this.exitCode = 1
+      })
     })
   }
 }
