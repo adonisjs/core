@@ -74,6 +74,7 @@ export function createAceKernel(app: ApplicationService, commandName?: string) {
 
   kernel.defineFlag('help', {
     type: 'boolean',
+    alias: 'h',
     description: HelpCommand.description,
   })
 

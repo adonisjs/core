@@ -9,7 +9,7 @@
 
 import sinon from 'sinon'
 import { test } from '@japa/runner'
-import { HelpCommand } from '../../modules/ace/main.ts'
+import { BaseCommand, cliui, flags, ListLoader } from '../../modules/ace/main.ts'
 import { IgnitorFactory } from '../../factories/core/ignitor.ts'
 import { createAceKernel } from '../../modules/ace/create_kernel.ts'
 
@@ -37,6 +37,7 @@ test.group('Kernel', () => {
         flagName: 'help',
         required: false,
         type: 'boolean',
+        alias: 'h',
         description: 'View help for a given command',
       },
     ])
@@ -81,18 +82,69 @@ test.group('Kernel', () => {
     switchMode.calledWith('normal')
   })
 
-  test('display command help when --help flag is mentioned', async () => {
-    const ignitor = new IgnitorFactory().withCoreConfig().create(BASE_URL)
+  test('display the same help with -h and --help', async ({ assert }) => {
+    class Preview extends BaseCommand {
+      static commandName = 'preview'
+    }
 
+    const ignitor = new IgnitorFactory().withCoreConfig().create(BASE_URL)
+    const app = ignitor.createApp('console')
+    await app.init()
+
+    for (const [argv, commandName] of [
+      [[], 'list'],
+      [['preview'], 'preview'],
+    ] as const) {
+      const outputs = []
+
+      for (const flag of ['--help', '-h']) {
+        const kernel = createAceKernel(app)
+        kernel.ui = cliui({ mode: 'raw' })
+        kernel.addLoader(new ListLoader([Preview]))
+
+        await kernel.handle([...argv, flag])
+
+        assert.equal(kernel.exitCode, 0)
+        assert.isUndefined(kernel.getMainCommand())
+        const output = kernel.ui.logger.getRenderer().getLogs()
+        assert.include(output.map(({ message }) => message).join('\n'), `node ace ${commandName}`)
+        outputs.push(output)
+      }
+
+      assert.deepEqual(outputs[0], outputs[1])
+    }
+  })
+
+  test('keep a command-local -h while --help still displays help', async ({ assert }) => {
+    class Serve extends BaseCommand {
+      static commandName = 'serve'
+
+      @flags.string({ alias: 'h' })
+      declare host: string
+
+      async run() {
+        return this.host
+      }
+    }
+
+    const ignitor = new IgnitorFactory().withCoreConfig().create(BASE_URL)
     const app = ignitor.createApp('console')
     await app.init()
 
     const kernel = createAceKernel(app)
-    const execMock = sinon.mock(HelpCommand.prototype)
-    execMock.expects('exec')
+    kernel.addLoader(new ListLoader([Serve]))
+    await kernel.handle(['serve', '-h', 'example.test'])
+    assert.equal(kernel.exitCode, 0)
+    assert.equal(kernel.getMainCommand()?.result, 'example.test')
 
-    await kernel.handle(['--help'])
-    execMock.verify()
+    const helpKernel = createAceKernel(app)
+    helpKernel.ui = cliui({ mode: 'raw' })
+    helpKernel.addLoader(new ListLoader([Serve]))
+    await helpKernel.handle(['serve', '--help'])
+    assert.equal(helpKernel.exitCode, 0)
+    assert.isUndefined(helpKernel.getMainCommand())
+    const output = helpKernel.ui.logger.getRenderer().getLogs()
+    assert.include(output.map(({ message }) => message).join('\n'), 'node ace serve')
   })
 
   test('load commands from a module identifier', async ({ assert }) => {
