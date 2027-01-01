@@ -1484,7 +1484,6 @@ test.group('Formatters | List routes | filters', () => {
       createAceKernel(app).ui,
       {},
       {
-        middleware: ['auth'],
         match: 'contact.',
       }
     )
@@ -1545,7 +1544,6 @@ test.group('Formatters | List routes | filters', () => {
       createAceKernel(app).ui,
       {},
       {
-        middleware: ['auth'],
         match: '/contact',
       }
     )
@@ -1583,5 +1581,140 @@ test.group('Formatters | List routes | filters', () => {
         routes: [],
       },
     ])
+  })
+
+  test('apply middleware filter along with match keyword', async ({ assert, fs }) => {
+    const ignitor = new IgnitorFactory()
+      .withCoreConfig()
+      .merge({
+        rcFileContents: {
+          providers: [() => import('../../providers/app_provider.js')],
+        },
+      })
+      .create(fs.baseUrl)
+
+    const app = ignitor.createApp('console')
+    await app.init()
+    await app.boot()
+    await registerRoutes(app)
+
+    const router = await app.container.make('router')
+    const formatter = new RoutesListFormatter(
+      router,
+      createAceKernel(app).ui,
+      {},
+      {
+        middleware: ['auth'],
+        match: '/contact',
+      }
+    )
+
+    const routes = await formatter.formatAsJSON()
+    assert.deepEqual(
+      routes.flatMap((domain) => domain.routes.map((route) => route.pattern)),
+      []
+    )
+  })
+
+  test('show routes matching both match keyword and middleware filter', async ({ assert, fs }) => {
+    const ignitor = new IgnitorFactory()
+      .withCoreConfig()
+      .merge({
+        rcFileContents: {
+          providers: [() => import('../../providers/app_provider.js')],
+        },
+      })
+      .create(fs.baseUrl)
+
+    const app = ignitor.createApp('console')
+    await app.init()
+    await app.boot()
+    await registerRoutes(app)
+
+    const router = await app.container.make('router')
+    const formatter = new RoutesListFormatter(
+      router,
+      createAceKernel(app).ui,
+      {},
+      {
+        middleware: ['auth'],
+        match: 'users',
+      }
+    )
+
+    const routes = await formatter.formatAsJSON()
+    assert.deepEqual(
+      routes.flatMap((domain) => domain.routes.map((route) => route.pattern)),
+      ['/users']
+    )
+  })
+
+  test('apply ignoreMiddleware filter along with match keyword', async ({ assert, fs }) => {
+    const ignitor = new IgnitorFactory()
+      .withCoreConfig()
+      .merge({
+        rcFileContents: {
+          providers: [() => import('../../providers/app_provider.js')],
+        },
+      })
+      .create(fs.baseUrl)
+
+    const app = ignitor.createApp('console')
+    await app.init()
+    await app.boot()
+    await registerRoutes(app)
+
+    const router = await app.container.make('router')
+    const formatter = new RoutesListFormatter(
+      router,
+      createAceKernel(app).ui,
+      {},
+      {
+        ignoreMiddleware: ['auth'],
+        match: '/users',
+      }
+    )
+
+    const routes = await formatter.formatAsJSON()
+    assert.deepEqual(
+      routes.flatMap((domain) => domain.routes.map((route) => route.pattern)),
+      []
+    )
+  })
+
+  test('show routes matching match keyword and passing ignoreMiddleware filter', async ({
+    assert,
+    fs,
+  }) => {
+    const ignitor = new IgnitorFactory()
+      .withCoreConfig()
+      .merge({
+        rcFileContents: {
+          providers: [() => import('../../providers/app_provider.js')],
+        },
+      })
+      .create(fs.baseUrl)
+
+    const app = ignitor.createApp('console')
+    await app.init()
+    await app.boot()
+    await registerRoutes(app)
+
+    const router = await app.container.make('router')
+    const formatter = new RoutesListFormatter(
+      router,
+      createAceKernel(app).ui,
+      {},
+      {
+        ignoreMiddleware: ['auth'],
+        match: '/contact',
+      }
+    )
+
+    const routes = await formatter.formatAsJSON()
+    assert.deepEqual(
+      routes.flatMap((domain) => domain.routes.map((route) => route.pattern)),
+      ['/contact', '/contact']
+    )
   })
 })
