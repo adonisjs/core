@@ -141,9 +141,10 @@ export class RoutesListFormatter {
     }
 
     /**
-     * No more filters to be applied
+     * No more filters to be applied, or the route is already
+     * excluded by the middleware filters
      */
-    if (!this.#filters.match) {
+    if (!allowRoute || !this.#filters.match) {
       return allowRoute
     }
 
