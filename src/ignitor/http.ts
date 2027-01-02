@@ -101,15 +101,23 @@ export class HttpServerProcess {
       const host = process.env.HOST || '0.0.0.0'
       const port = Number(process.env.PORT || '3333')
 
-      nodeHttpServer.listen(port, host)
-      nodeHttpServer.once('listening', () => {
-        debug('listening to http server, host :%s, port: %s', host, port)
-        resolve({ port, host })
-      })
+      const onListening = () => {
+        nodeHttpServer.off('error', onError)
+        const address = nodeHttpServer.address()
+        const boundPort =
+          address && typeof address === 'object' && 'port' in address ? address.port : port
+        debug('listening to http server, host :%s, port: %s', host, boundPort)
+        resolve({ port: boundPort, host })
+      }
 
-      nodeHttpServer.once('error', (error: NodeJS.ErrnoException) => {
+      const onError = (error: NodeJS.ErrnoException) => {
+        nodeHttpServer.off('listening', onListening)
         reject(error)
-      })
+      }
+
+      nodeHttpServer.once('listening', onListening)
+      nodeHttpServer.once('error', onError)
+      nodeHttpServer.listen(port, host)
     })
   }
 

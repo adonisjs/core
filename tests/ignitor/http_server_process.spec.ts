@@ -183,4 +183,51 @@ test.group('Ignitor | Http server process', (group) => {
     server.getNodeServer()!.emit('error', new Error('crash'))
     assert.equal(process.exitCode, 1)
   }).waitForDone()
+
+  test('report OS-assigned ephemeral port when PORT=0 and clean up startup error listener', async ({
+    assert,
+    cleanup,
+  }) => {
+    let app: ApplicationService
+    let readyPayload: { host: string; port: number } | undefined
+
+    cleanup(async () => {
+      delete process.env.HOST
+      delete process.env.PORT
+      await ignitor.terminate()
+    })
+
+    process.env.HOST = '127.0.0.1'
+    process.env.PORT = '0'
+
+    const ignitor = new IgnitorFactory()
+      .merge({
+        rcFileContents: {
+          providers: [() => import('../../providers/app_provider.js')],
+        },
+      })
+      .withCoreConfig()
+      .preload(async (application) => {
+        const emitter = await application.container.make('emitter')
+        emitter.on('http:server_ready', (payload) => {
+          readyPayload = payload
+        })
+      })
+      .create(BASE_URL)
+
+    ignitor.tap((application) => {
+      app = application
+    })
+
+    await ignitor.httpServer().start()
+
+    const server = await app!.container.make('server')
+    const nodeServer = server.getNodeServer()!
+    const address = nodeServer.address()
+
+    assert.isObject(address)
+    assert.isAbove((address as { port: number }).port, 0)
+    assert.equal(readyPayload?.port, (address as { port: number }).port)
+    assert.equal(nodeServer.listenerCount('error'), 1)
+  })
 })
